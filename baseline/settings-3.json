@@ -1,0 +1,28 @@
+{
+  "Vehicles": {
+    "Drone3": {
+      "Y": 8,
+      "AutoCreate": true,
+      "X": 0,
+      "Z": 0,
+      "VehicleType": "SimpleFlight"
+    },
+    "Drone1": {
+      "Y": 0,
+      "AutoCreate": true,
+      "X": 0,
+      "Z": 0,
+      "VehicleType": "SimpleFlight"
+    },
+    "Drone2": {
+      "Y": 4,
+      "AutoCreate": true,
+      "X": 0,
+      "Z": 0,
+      "VehicleType": "SimpleFlight"
+    }
+  },
+  "SettingsVersion": 1.2,
+  "SimMode": "Multirotor",
+  "LocalHostIp": "127.0.0.1"
+}

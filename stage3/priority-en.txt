@@ -1,0 +1,1 @@
+Prioritize region R3. All three drones are available. Cap the route at 8 cells per drone. Use north-first sweep.

@@ -1,0 +1,10 @@
+{
+  "SettingsVersion": 1.2,
+  "SimMode": "Multirotor",
+  "LocalHostIp": "127.0.0.1",
+  "Vehicles": {
+    "Drone1": {"VehicleType":"SimpleFlight","X":0.5,"Y":0.5,"Z":0},
+    "Drone2": {"VehicleType":"SimpleFlight","X":0.5,"Y":2.5,"Z":0},
+    "Drone3": {"VehicleType":"SimpleFlight","X":0.5,"Y":4.5,"Z":0}
+  }
+}

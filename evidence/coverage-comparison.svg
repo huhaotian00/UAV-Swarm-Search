@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="410">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="sans-serif" fill="#18242a">
+<text x="24" y="27" font-size="20">Observed grid coverage</text>
+<text x="24" y="47" font-size="12">One run per condition · times include staggered takeoff</text>
+<path d="M65 305.0h610" stroke="#c7d1d6"/>
+<text x="33" y="309.0" font-size="12">0</text>
+<path d="M65 246.25h610" stroke="#c7d1d6"/>
+<text x="33" y="250.25" font-size="12">6</text>
+<path d="M65 187.5h610" stroke="#c7d1d6"/>
+<text x="33" y="191.5" font-size="12">12</text>
+<path d="M65 128.75h610" stroke="#c7d1d6"/>
+<text x="33" y="132.75" font-size="12">18</text>
+<path d="M65 70.0h610" stroke="#c7d1d6"/>
+<text x="33" y="74.0" font-size="12">24</text>
+<path d="M65,305 H259.30 V295.21 H259.30 V285.42 H259.30 V275.62 H307.98 V265.83 H307.98 V256.04 H316.02 V246.25 H356.70 V236.46 H356.70 V226.67 H364.73 V216.88 H405.38 V207.08 H405.38 V197.29 H405.38 V187.50 H470.67 V177.71 H470.67 V167.92 H470.67 V158.12 H551.48 V148.33 H551.48 V138.54 H551.48 V128.75 H608.23 V118.96 H608.23 V109.17 H608.23 V99.38 H656.94 V89.58 H656.94 V79.79 H656.94 V70.00 H673.49" fill="none" stroke="#176a51" stroke-width="2"/>
+<text x="65" y="369" fill="#176a51" font-size="13">Rule / normal</text>
+<path d="M65,305 H259.79 V295.21 H259.79 V285.42 H259.79 V275.62 H308.50 V265.83 H308.50 V256.04 H316.53 V246.25 H357.69 V236.46 H357.69 V226.67 H365.73 V216.88 H406.41 V207.08 H406.41 V197.29 H406.41 V187.50 H471.18 V177.71 H471.18 V167.92 H471.67 V158.12 H552.51 V148.33 H552.51 V138.54 H552.51 V128.75 H609.74 V118.96 H609.74 V109.17 H609.74 V99.38 H658.93 V89.58 H658.93 V79.79 H658.93 V70.00 H675.00" fill="none" stroke="#1a719e" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="335" y="369" fill="#1a719e" font-size="13">Rule / lossy</text>
+<path d="M65,305 H261.33 V295.21 H261.81 V285.42 H261.81 V275.62 H310.52 V265.83 H310.52 V256.04 H318.56 V246.25 H359.72 V236.46 H359.72 V226.67 H367.75 V216.88 H408.94 V207.08 H408.94 V197.29 H408.94 V187.50 H474.21 V177.71 H474.21 V167.92 H474.21 V158.12 H555.53 V148.33 H555.53 V138.54 H556.05 V128.75 H604.73 V118.96 H607.75 V109.17 H607.75 V99.38 H648.43 V89.58 H656.46 V79.79 H664.97 V70.00 H673.01" fill="none" stroke="#ae491d" stroke-width="2"/>
+<text x="65" y="389" fill="#ae491d" font-size="13">R3 priority / normal</text>
+<path d="M65,305 H260.30 V295.21 H260.30 V285.42 H260.30 V275.62 H310.01 V265.83 H310.01 V256.04 H318.56 V246.25 H359.72 V236.46 H359.72 V226.67 H368.26 V216.88 H409.43 V207.08 H409.43 V197.29 H412.93 V187.50 H470.67 V177.71 H470.67 V167.92 H471.18 V158.12 H553.51 V148.33 H553.51 V138.54 H553.51 V128.75 H603.22 V118.96 H603.22 V109.17 H603.22 V99.38 H652.93 V89.58 H652.93 V79.79 H653.44 V70.00 H669.99" fill="none" stroke="#7037a2" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="335" y="389" fill="#7037a2" font-size="13">R3 priority / lossy</text>
+<text x="65.0" y="325" text-anchor="middle" font-size="12">0</text>
+<text x="161.4" y="325" text-anchor="middle" font-size="12">3</text>
+<text x="257.8" y="325" text-anchor="middle" font-size="12">6</text>
+<text x="354.2" y="325" text-anchor="middle" font-size="12">9</text>
+<text x="450.6" y="325" text-anchor="middle" font-size="12">12</text>
+<text x="547.0" y="325" text-anchor="middle" font-size="12">15</text>
+<text x="643.4" y="325" text-anchor="middle" font-size="12">18</text>
+<text x="365" y="345" text-anchor="middle" font-size="12">Elapsed seconds</text>
+</g></svg>

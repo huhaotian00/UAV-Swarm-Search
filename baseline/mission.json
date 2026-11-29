@@ -1,0 +1,13 @@
+{
+  "seed": 4104,
+  "packet_loss": 0.2,
+  "delay_ticks": [1, 5],
+  "period_s": 0.25,
+  "minimum_distance_m": 1.0,
+  "targets": [
+    {"id":"T1","x":2.5,"y":0.5},
+    {"id":"T2","x":3.5,"y":2.5},
+    {"id":"T3","x":1.5,"y":5.5}
+  ],
+  "detection_radius_m": 0.35
+}

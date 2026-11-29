@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "search_config_sha256": "fd15c3b4807f183d26b46c8e7c57d67c4a0f863ee3c1f7de816d2eb25b916559",
+  "model_requested": "stage3-local",
+  "model_returned": "stage3-local",
+  "model_version": "DeepSeek-R1-Distill-Qwen-1.5B Q8_0 via llama.cpp b12843",
+  "raw_output": "{\n  \"priority_regions\": [],\n  \"available_drones\": [\"Drone1\", \"Drone2\", \"Drone3\"],\n  \"constraints\": {\n    \"sweep\": \"north_first\",\n    \"max_cells_per_drone\": 24\n  }\n}",
+  "model_elapsed_ms": 20692.7,
+  "failure": null,
+  "source": "model",
+  "input": "Search the full area evenly. All three drones are available. No priority regions. Use north-first sweeps and a cap of 24 cells per drone.",
+  "validated_intent": {
+    "priority_regions": [],
+    "available_drones": [
+      "Drone1",
+      "Drone2",
+      "Drone3"
+    ],
+    "constraints": {
+      "sweep": "north_first",
+      "max_cells_per_drone": 24
+    }
+  },
+  "assignments": {
+    "R1": "Drone1",
+    "R2": "Drone2",
+    "R3": "Drone3"
+  },
+  "cells_covered": 24
+}

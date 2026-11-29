@@ -1,0 +1,1 @@
+Search the full area evenly. All three drones are available. No priority regions. Use north-first sweeps and a cap of 24 cells per drone.

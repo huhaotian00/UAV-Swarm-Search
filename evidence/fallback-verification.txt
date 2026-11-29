@@ -1,0 +1,6 @@
+baseline: 24 cells; assignments {'R1': 'Drone1', 'R2': 'Drone2', 'R3': 'Drone3'}; failure=ValueError: priority_regions contains duplicate identifiers
+PASS invalid: full baseline coverage retained
+baseline: 24 cells; assignments {'R1': 'Drone1', 'R2': 'Drone2', 'R3': 'Drone3'}; failure=TimeoutError: Model request exceeded deadline
+PASS timeout: full baseline coverage retained
+baseline: 24 cells; assignments {'R1': 'Drone1', 'R2': 'Drone2', 'R3': 'Drone3'}; failure=URLError: <urlopen error [WinError 10061] ����Ŀ�����������ܾ����޷����ӡ�>
+PASS unavailable: full baseline coverage retained

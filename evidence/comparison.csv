@@ -1,0 +1,5 @@
+scenario,launch_order,grid_cells,targets,t3_discovery_s,search_complete_s,min_separation_m,airborne_collision_flags,dropped_messages
+Rule / normal,Drone1 > Drone2 > Drone3,24,3,17.156,18.937,2.0,0,0
+Rule / lossy,Drone1 > Drone2 > Drone3,24,3,17.219,18.984,2.0,0,18
+R3 priority / normal,Drone3 > Drone1 > Drone2,24,3,17.141,18.922,1.986,0,0
+R3 priority / lossy,Drone3 > Drone1 > Drone2,24,3,17.0,18.828,1.999,0,18
