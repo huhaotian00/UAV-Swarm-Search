@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "none",
+    "trial": 1,
+    "search_seconds": 490.64,
+    "unique_cells": 86,
+    "distance_m": 157.311,
+    "shared_cells": 0,
+    "minimum_spacing_m": 1.8480899115175287,
+    "handed_off": 0,
+    "handoff_complete": null,
+    "collision_samples": 0
+  },
+  {
+    "mode": "rule",
+    "trial": 1,
+    "search_seconds": 250.75,
+    "unique_cells": 86,
+    "distance_m": 151.615,
+    "shared_cells": 4,
+    "minimum_spacing_m": 1.7665699047931631,
+    "handed_off": 8,
+    "handoff_complete": 224.516,
+    "collision_samples": 0
+  }
+]

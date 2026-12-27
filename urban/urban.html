@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城市街区搜索 · AirSim</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c121b;color:#e8eef7;font:15px "Microsoft YaHei UI",Inter,sans-serif}
+main{max-width:1440px;margin:auto;padding:30px clamp(16px,4vw,52px)}header,.bar,.legend,.stats{display:flex;align-items:center;gap:16px}
+header,.bar{justify-content:space-between}h1{font-size:clamp(26px,3vw,42px);letter-spacing:-.04em;margin:6px 0 0}h2{font-size:16px;margin:0}p{line-height:1.6}
+.sub,.legend,small{color:#9aafc7}.tag{border:1px solid #33526a;padding:8px 12px;border-radius:6px;color:#85e9da;white-space:nowrap}
+.stats{margin:23px 0;flex-wrap:wrap}.metric{background:#141f2d;border:1px solid #253749;border-radius:10px;padding:12px 19px;min-width:142px}.metric strong{display:block;font-size:23px;margin-top:5px;font-variant-numeric:tabular-nums}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:#121c29;border:1px solid #26374a;border-radius:12px;overflow:hidden}.bar,.legend,.commands{padding:14px 17px}.legend{font-size:12px;flex-wrap:wrap}
+.media{aspect-ratio:16/10;background:#101823;display:grid;place-items:center;overflow:hidden;position:relative}.media img,.media canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.media img[hidden]{display:none}#waiting{position:absolute;color:#9aafc7}
+.commands{margin-top:16px;display:grid;grid-template-columns:2fr 1fr;gap:22px}
+#event{margin:8px 0;color:#cdddff}#message{min-height:1.3em;display:block}canvas{display:block}
+.radio{margin-top:16px;padding:16px 17px}.radio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+.radio-peer{background:#162435;border-radius:7px;padding:12px}.radio-peer strong{display:block;margin-bottom:6px}.radio-peer div{line-height:1.7;color:#a8bdd1}
+#packets{padding-left:20px;color:#b4cbe0;font:13px/1.65 monospace}#radio-counts{color:#85e9da}
+@media(max-width:950px){.views,.commands{grid-template-columns:1fr}.stats{gap:8px}}
+</style>
+<main>
+<header><div><small>AIRSIM BLOCKS</small><h1>城市街区协同搜索</h1></div><span class="tag" id="status">等待连接</span></header>
+<div class="stats"><div class="metric"><small>实测覆盖</small><strong id="coverage">—</strong></div><div class="metric"><small>搜索时间</small><strong id="clock">—</strong></div><div class="metric"><small>固定建筑</small><strong id="buildings">—</strong></div><div class="metric"><small>优先区域</small><strong id="priority">—</strong></div></div>
+<div class="views">
+<section class="card"><div class="bar"><h2>覆盖地图</h2><small>初始航线 / 实测轨迹 / 支援航线</small></div><div class="media"><canvas id="map" width="720" height="450" aria-label="三机飞行轨迹及覆盖网格"></canvas></div><div class="legend"><span style="color:#63e4f2">● Drone1</span><span style="color:#ffc16f">● Drone2</span><span style="color:#cfa4ff">● Drone3</span><span>金框：优先网格</span></div></section>
+<section class="card"><div class="bar"><h2 id="camera-title">Blocks 实时斜视</h2><small>模拟器相机</small></div><div class="media"><span id="waiting">正在等待城市场景画面</span><img id="camera" alt="街区斜视画面" hidden></div><div class="legend"><span>楼体与杆状障碍</span><span id="poles"></span></div></section>
+</div>
+<section class="card commands"><div><h2>起飞前任务规划</h2><p id="task">等待任务计划</p><small id="message" role="status"></small></div><div><h2>优先区分配</h2><p id="event">等待分配</p></div></section>
+<section class="card radio" id="radio"><div class="bar"><h2>机间进度广播</h2><small id="radio-counts">等待消息</small></div><div class="radio-grid" id="inboxes"></div><ol id="packets" aria-label="最近六条机间消息"></ol></section>
+<section class="card radio" id="assist" hidden><h2>任务支援时间线</h2><p id="assist-detail"></p><ol id="assist-timeline"></ol></section>
+</main>
+<script>
+const by=id=>document.getElementById(id), palette=['#63e4f2','#ffc16f','#cfa4ff'];
+const zoneLabel=zone=>zone?.replace(/^R([123])-(北区|南区)$/,(_,n,half)=>['','一区','二区','三区'][n]+'·'+(half==='北区'?'A 段':'B 段'))||'未指定';
+let state,cameraReady=false;
+const map=by('map'), pen=map.getContext('2d');
+function draw(s){
+  const area=s.mission.area, pitch=Math.min(54,382/area.rows,648/area.columns);
+  const left=(720-pitch*area.columns)/2, top=(450-pitch*area.rows)/2;
+  const pos=([r,c])=>[left+c*pitch,top+r*pitch];
+  const square=(cell,color,border)=>{const [x,y]=pos(cell);pen.fillStyle=color;pen.fillRect(x+1,y+1,pitch-2,pitch-2);if(border){pen.strokeStyle=border;pen.lineWidth=2;pen.strokeRect(x+2,y+2,pitch-4,pitch-4)}};
+  pen.fillStyle='#101823';pen.fillRect(0,0,720,450);
+  const active=new Set((s.regions[s.region]||[]).map(String));
+  const handed=new Set((s.assistance?.cells||[]).map(String));
+  const allSeen=new Set(Object.values(s.aircraft).flatMap(d=>d.seen.map(String)));
+  for(const obj of [...s.mission.buildings,...(s.mission.poles||[])]){
+    const [r0,r1,c0,c1]=obj.footprint;
+    for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++)square([r,c],'#393039',null);
+  }
+  for(const [i,[name,route]] of Object.entries(s.mission.routes).entries()){
+    const drone=s.aircraft[name], seen=new Set((drone?.seen||[]).map(String)), color=palette[i];
+    for(const cell of route.cells) square(cell,allSeen.has(String(cell))?color+'42':'#253346',
+      handed.has(String(cell))?'#70e5bc':active.has(String(cell))?'#ffe08d':null);
+  }
+  for(const building of s.mission.buildings){
+    const [r0,r1,c0,c1]=building.footprint;
+    const [cx,cy]=building.center?pos(building.center.map(n=>n/area.cell_m)):pos([(r0+r1)/2,(c0+c1)/2]);
+    const [depth,width]=building.widths?building.widths.map(w=>w*pitch/area.cell_m):[(r1-r0)*pitch-4,(c1-c0)*pitch-4];
+    pen.save();pen.translate(cx,cy);pen.rotate(-(building.yaw||0)*Math.PI/180);
+    pen.fillStyle='#5d718b';pen.fillRect(-width/2,-depth/2,width,depth);pen.restore();
+    pen.fillStyle='#e0e9f5';pen.font='14px sans-serif';pen.fillText(building.height+' m',cx-13,cy+4);
+  }
+  for(const pole of s.mission.poles||[]){
+    const [x,y]=pos(pole.center.map(n=>n/area.cell_m));
+    pen.strokeStyle='#ff9d80';pen.lineWidth=2;pen.beginPath();pen.arc(x,y,7,0,2*Math.PI);pen.stroke();
+    pen.beginPath();pen.moveTo(x-4,y);pen.lineTo(x+4,y);pen.moveTo(x,y-4);pen.lineTo(x,y+4);pen.stroke();
+  }
+  Object.keys(s.mission.routes).forEach((name,i)=>{
+    const drone=s.aircraft[name], last=s.events.filter(e=>e.vehicle===name).at(-1);
+    function line(points,dash){
+      if(!points?.length)return;
+      pen.strokeStyle=palette[i];pen.lineWidth=dash.length?2:3;pen.setLineDash(dash);pen.beginPath();
+      for(const [index,point] of points.entries()) pen[index?'lineTo':'moveTo'](...pos(point));
+      pen.stroke();pen.setLineDash([]);
+    }
+    const assigned=s.assistance?.helper===name?s.assistance.route:
+      s.assistance?.peer===name?s.assistance.peer_route:null;
+    const route=assigned||last?.route;
+    if(s.mission.initial_plan&&!assigned){
+      pen.globalAlpha=.3;
+      line(s.mission.routes[name].cells.map(([r,c])=>[r+.5,c+.5]),[4,5]);
+      pen.globalAlpha=1;
+    }
+    line(route?.map(([r,c])=>[r+.5,c+.5]),[5,6]);line(drone?.track,[]);
+    if(drone?.track.length){pen.fillStyle=palette[i];pen.beginPath();pen.arc(...pos(drone.track.at(-1)),5,0,Math.PI*2);pen.fill();}
+  });
+  for(const [key,cells] of Object.entries(s.regions)){
+    if(!cells.length)continue;
+    const segmentB=key.endsWith('南区');
+    const [r,c]=cells.reduce((best,cell)=>(segmentB?cell[0]>best[0]:cell[0]<best[0])?cell:best);
+    const [x,y]=pos([r+.5,c+.5]);
+    const label=zoneLabel(key), color=key===s.region?'#ffe08d':'#bed0e6';
+    pen.font='bold 15px "Microsoft YaHei UI",sans-serif';
+    const width=pen.measureText(label).width+12;
+    const yy=segmentB?Math.min(431,y+10):Math.max(17,y-10);
+    pen.fillStyle='#101823';pen.fillRect(x-width/2,yy-11,width,22);
+    pen.fillStyle=color;pen.textAlign='center';pen.textBaseline='middle';pen.fillText(label,x,yy);
+  }
+  pen.textAlign='start';pen.textBaseline='alphabetic';
+}
+async function refresh(){
+  try{
+    state=await fetch('/state').then(r=>r.json());
+    const s=state, seen=new Set(Object.values(s.aircraft).flatMap(d=>d.seen.map(String))).size;
+    const total=Object.values(s.mission.routes).reduce((n,r)=>n+new Set(r.cells.map(String)).size,0);
+    by('coverage').textContent=seen+' / '+total;by('clock').textContent=s.seconds.toFixed(1)+' 秒';
+    by('buildings').textContent=s.mission.buildings.length+' 栋';by('poles').textContent=(s.mission.poles?.length||0)+' 根电线杆';by('priority').textContent=zoneLabel(s.region);
+    by('status').textContent=({starting:'起飞前规划',search:Object.keys(s.aircraft).length?'搜索中':'正在起飞',landing:'全覆盖 · 正在降落',complete:'任务完成 · 全部降落',error:'仿真异常'})[s.status];
+    drawInitial(s);
+    drawRadio(s);
+    drawAssist(s);
+    draw(s);
+  }catch{by('status').textContent='连接中断';}
+  setTimeout(refresh,400);
+}
+function drawInitial(s){
+  const plan=s.mission.initial_plan;
+  const event=s.events.at(-1);
+  by('task').textContent=(plan?.task||event?.task||'固定分区搜索').replace(/R[123]-(?:北区|南区)|R[123]\s+(?:北区|南区)/g,z=>zoneLabel(z.replace(/\s+/,'-')));
+  by('message').textContent=s.notice||(plan?.source==='openai'?'意图来源 · OpenAI':plan?'意图来源 · 离线样例':'历史实测');
+  by('event').textContent=plan?plan.vehicle+' · 优先搜索 '+zoneLabel(plan.zone):event?event.vehicle+' · '+zoneLabel(event.zone):'按初始分区执行';
+}
+function drawAssist(s){
+  const handoff=s.assistance;
+  const mode=({none:'无支援',rule:'最近到达规则'})[s.assist_mode];
+  if(!handoff){
+    if(mode){
+      by('assist').hidden=false;
+      by('assist-detail').textContent=mode+(s.assist_mode==='none'?' · 各机执行自己的分区':' · 等待可交接任务');
+    }
+    return;
+  }
+  by('assist').hidden=false;
+  const visited=new Set((s.aircraft[handoff.helper]?.seen||[]).map(String));
+  const done=handoff.cells.filter(cell=>visited.has(String(cell))).length;
+  by('assist-detail').textContent=handoff.helper+' 接手 '+handoff.peer+' 的 '+handoff.cells.length+' 格 · 已完成 '+done+'/'+handoff.cells.length+' 格';
+  const milestones=[];
+  if(handoff.message_received!=null)milestones.push([handoff.message_received,'收到机间进度消息 #'+handoff.message_id]);
+  const label='规则策略';
+  milestones.push([handoff.seconds,label+'决定支援，调度器更新双方航线']);
+  if(handoff.completed!=null)milestones.push([handoff.completed,'接手机完成所有交接格']);
+  by('assist-timeline').replaceChildren(...milestones.map(([time,label])=>{
+    const row=document.createElement('li');row.textContent=time.toFixed(1)+' 秒 · '+label;return row;
+  }));
+}
+function drawRadio(s){
+  if(!s.radio_counts){by('radio').hidden=true;return;}
+  const counts=s.radio_counts;
+  by('radio-counts').textContent='已送达 '+counts.delivered+' 条 · 在途 '+(counts.sent-counts.delivered-counts.stale)+' 条 · 丢失 '+counts.dropped+' 条';
+  by('inboxes').replaceChildren(...Object.entries(s.inbox).map(([receiver,inbox])=>{
+    const card=document.createElement('div');card.className='radio-peer';
+    const title=document.createElement('strong');title.textContent=receiver+' 的接收记录';card.append(title);
+    for(const [sender,packet] of Object.entries(inbox)){
+      const line=document.createElement('div'),age=Math.max(0,s.seconds-packet.sent);
+      line.textContent=sender+' · '+packet.covered+'/'+packet.total+' 格 · '+age.toFixed(1)+' 秒前';
+      card.append(line);
+    }
+    if(!Object.keys(inbox).length){const row=document.createElement('div');row.textContent='等待其他无人机的消息';card.append(row);}
+    return card;
+  }));
+  const labels={sent:'发送',dropped:'丢失',delivered:'送达',stale:'旧消息忽略'};
+  by('packets').replaceChildren(...s.radio.slice(-6).reverse().map(packet=>{
+    const item=document.createElement('li');
+    const latency=packet.status==='delivered'?' · 延迟 '+(packet.at-packet.sent).toFixed(2)+' 秒':'';
+    item.textContent=packet.at.toFixed(1)+' s · #'+packet.id+' · '+packet.sender+' → '+packet.receiver+' · '+labels[packet.status]+latency;
+    return item;
+  }));
+}
+async function refreshCamera(){
+  if(!cameraReady||state?.status!=='complete'){
+    try{
+      const r=await fetch('/camera');
+      if(r.ok){
+        const url=URL.createObjectURL(await r.blob()),img=by('camera');
+        const previous=img.src;
+        img.src=url;img.hidden=false;by('waiting').hidden=true;cameraReady=true;
+        if(previous.startsWith('blob:'))URL.revokeObjectURL(previous);
+      }
+    }catch{}
+  }
+  setTimeout(refreshCamera,430);
+}
+const saved=document.getElementById('saved-run');
+if(saved){
+  const run=JSON.parse(saved.textContent);
+  const s=run.state;
+  by('coverage').textContent=run.coverage;
+  by('clock').textContent=s.seconds.toFixed(1)+' 秒';
+  by('buildings').textContent=s.mission.buildings.length+' 栋';
+  by('poles').textContent=(s.mission.poles?.length||0)+' 根电线杆';
+  by('priority').textContent=zoneLabel(s.region);
+  by('status').textContent='已完成 · 实测快照';
+  by('camera-title').textContent='Blocks 场景截图';
+  by('waiting').hidden=true;
+  by('camera').src=run.camera;
+  by('camera').hidden=false;
+  drawInitial(s);
+  draw(s);
+  drawRadio(s);
+  drawAssist(s);
+}else{refresh();refreshCamera();}
+</script>

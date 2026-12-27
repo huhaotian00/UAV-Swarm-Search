@@ -1,0 +1,11 @@
+{
+  "transferred": 8,
+  "planned_overlap": 0,
+  "observed_overlap": 0,
+  "donor_revisits": 0,
+  "collision_samples": 0,
+  "unique_covered": 86,
+  "minimum_horizontal_spacing_m": 1.2527929391535704,
+  "handoff_seconds": 141.766,
+  "completed_seconds": 224.516
+}
