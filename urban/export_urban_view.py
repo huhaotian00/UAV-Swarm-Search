@@ -16,6 +16,10 @@ def export_run(out,mode=None):
     events = [json.loads(line) for line in event_log.read_text(encoding="utf-8").splitlines()] if event_log.exists() else []
     assist_path = out/"assist.json"
     assistance = read(assist_path) if assist_path.exists() else None
+    wait_path = out/"assist-wait.json"
+    wait = read(wait_path) if wait_path.exists() else None
+    if mode is None:
+        mode = (assistance or wait or {}).get("mode", "none")
     aircraft = {name:dict(track=[],seen=set()) for name in mission["routes"]}
     size = mission["area"]["cell_m"]
     with (out/"trajectory.csv").open(newline="",encoding="utf-8") as log:
@@ -37,7 +41,7 @@ def export_run(out,mode=None):
     snapshot = dict(coverage=f"{count} / {count}",camera=f"data:image/png;base64,{camera}",
                     state=dict(mission=mission,seconds=elapsed,aircraft=aircraft,events=events,
                                region=mission.get("initial_plan",{}).get("zone") or (events[-1]["zone"] if events else None),
-                               assistance=assistance,
+                               assistance=assistance,wait_decision=wait,
                                assist_mode=mode,
                                regions={k:sorted(v[1]) for k,v in dispatch.regions.items()}))
     radio_path = out/"peer-radio.jsonl"

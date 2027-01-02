@@ -7,15 +7,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from detour import shortest
 from intent import parse
+from route_planning import coverage_route
 
 
 def remaining_route(original, current, visited, priority):
-    allowed = set(original)
-    pending = list(dict.fromkeys(cell for cell in original if cell not in visited))
-    path = [current]
-    for goal in sorted(pending, key=lambda cell: cell not in priority):
-        path.extend(shortest(path[-1], goal, allowed))
-    return path
+    return coverage_route(original,current,visited,priority)
 
 
 def resolve(task, endpoint, model, regions):

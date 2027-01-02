@@ -1,0 +1,24 @@
+{
+  "task": "三架无人机全部参与城市街区搜索。优先协调R2-南区；执行顺序为先完成主街区，再搜索邻接街区。Drone2速度为1.0米/秒，Drone1和Drone3速度为1.35米/秒。避开所有已知障碍，交接时双方航线必须互斥。",
+  "zone": "R2-南区",
+  "vehicle": "Drone2",
+  "source": "p600-live",
+  "model": "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+  "model_elapsed_ms": 11202.69,
+  "validated_intent": {
+    "priority_zone": "R2-南区",
+    "available_drones": [
+      "Drone1",
+      "Drone2",
+      "Drone3"
+    ],
+    "coverage_order": "core_then_annex",
+    "constraints": {
+      "avoid_known_obstacles": true,
+      "disjoint_handoff": true,
+      "donor_speed_mps": 1.0,
+      "helper_speed_mps": 1.35
+    }
+  },
+  "execution_order": "core-then-annex"
+}

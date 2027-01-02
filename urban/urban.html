@@ -16,6 +16,7 @@ header,.bar{justify-content:space-between}h1{font-size:clamp(26px,3vw,42px);lett
 .radio{margin-top:16px;padding:16px 17px}.radio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
 .radio-peer{background:#162435;border-radius:7px;padding:12px}.radio-peer strong{display:block;margin-bottom:6px}.radio-peer div{line-height:1.7;color:#a8bdd1}
 #packets{padding-left:20px;color:#b4cbe0;font:13px/1.65 monospace}#radio-counts{color:#85e9da}
+.decisions{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}.option{padding:10px;background:#172536;border:1px solid #33465b;border-radius:7px;font-size:13px;line-height:1.6}.option strong{display:block;color:#c9daed}.option.selected{border-color:#67dfbd;background:#16352f}.option.rejected{border-color:#78574b}.option small{display:block}
 @media(max-width:950px){.views,.commands{grid-template-columns:1fr}.stats{gap:8px}}
 </style>
 <main>
@@ -28,6 +29,7 @@ header,.bar{justify-content:space-between}h1{font-size:clamp(26px,3vw,42px);lett
 <section class="card commands"><div><h2>起飞前任务规划</h2><p id="task">等待任务计划</p><small id="message" role="status"></small></div><div><h2>优先区分配</h2><p id="event">等待分配</p></div></section>
 <section class="card radio" id="radio"><div class="bar"><h2>机间进度广播</h2><small id="radio-counts">等待消息</small></div><div class="radio-grid" id="inboxes"></div><ol id="packets" aria-label="最近六条机间消息"></ol></section>
 <section class="card radio" id="assist" hidden><h2>任务支援时间线</h2><p id="assist-detail"></p><ol id="assist-timeline"></ol></section>
+<section class="card radio" id="decision"><h2>候选方案对比 · 先检查航线互斥，再比较预计完工时间</h2><small id="decision-note">等待空闲无人机及队友进度广播，随后实时生成候选方案。</small><div class="decisions" id="candidates"></div></section>
 </main>
 <script>
 const by=id=>document.getElementById(id), palette=['#63e4f2','#ffc16f','#cfa4ff'];
@@ -97,6 +99,15 @@ function draw(s){
     pen.fillStyle=color;pen.textAlign='center';pen.textBaseline='middle';pen.fillText(label,x,yy);
   }
   pen.textAlign='start';pen.textBaseline='alphabetic';
+  if(s.mission.extension){
+    for(const entry of s.mission.extension.entrances){
+      const [r,c]=entry.cell,[x,y]=pos([r+.5,c+.5]);
+      pen.font='bold 13px sans-serif';
+      const w=pen.measureText(entry.name).width;
+      pen.fillStyle='#101823';pen.fillRect(x-w/2-4,y-9,w+8,18);
+      pen.fillStyle='#a5eadc';pen.fillText(entry.name,x-w/2,y+4);
+    }
+  }
 }
 async function refresh(){
   try{
@@ -117,16 +128,21 @@ function drawInitial(s){
   const plan=s.mission.initial_plan;
   const event=s.events.at(-1);
   by('task').textContent=(plan?.task||event?.task||'固定分区搜索').replace(/R[123]-(?:北区|南区)|R[123]\s+(?:北区|南区)/g,z=>zoneLabel(z.replace(/\s+/,'-')));
-  by('message').textContent=s.notice||(plan?.source==='openai'?'意图来源 · OpenAI':plan?'意图来源 · 离线样例':'历史实测');
-  by('event').textContent=plan?plan.vehicle+' · 优先搜索 '+zoneLabel(plan.zone):event?event.vehicle+' · '+zoneLabel(event.zone):'按初始分区执行';
+  by('message').textContent=s.notice||(plan?.source==='p600-live'?'真实模型 · '+plan.model+' · '+(plan.model_elapsed_ms/1000).toFixed(2)+'秒':plan?.source==='openai'?'意图来源 · OpenAI':plan?'意图来源 · 离线样例':'历史实测');
+  by('event').textContent=plan?plan.vehicle+(plan.source==='p600-live'?' · 优先协调 ':' · 优先搜索 ')+zoneLabel(plan.zone):event?event.vehicle+' · '+zoneLabel(event.zone):'按初始分区执行';
 }
 function drawAssist(s){
+  drawCandidates(s);
   const handoff=s.assistance;
-  const mode=({none:'无支援',rule:'最近到达规则'})[s.assist_mode];
+  const mode=({none:'无支援',rule:'最近到达规则',gain:'预计完工时间规则'})[s.assist_mode];
   if(!handoff){
     if(mode){
       by('assist').hidden=false;
-      by('assist-detail').textContent=mode+(s.assist_mode==='none'?' · 各机执行自己的分区':' · 等待可交接任务');
+      const w=s.wait_decision;
+      by('assist-detail').textContent=w?.reason==='no_disjoint_access_route'?
+        w.helper+' 待命 · 当前无法在避开队友保留路线的条件下进入目标街坊。':w?
+        w.helper+' 待命 · 不支援预计剩余 '+w.estimated_without.toFixed(0)+' 秒，支援预计 '+w.estimated_with.toFixed(0)+' 秒。':
+        mode+(s.assist_mode==='none'?' · 各机执行自己的分区':' · 等待可交接任务');
     }
     return;
   }
@@ -136,12 +152,31 @@ function drawAssist(s){
   by('assist-detail').textContent=handoff.helper+' 接手 '+handoff.peer+' 的 '+handoff.cells.length+' 格 · 已完成 '+done+'/'+handoff.cells.length+' 格';
   const milestones=[];
   if(handoff.message_received!=null)milestones.push([handoff.message_received,'收到机间进度消息 #'+handoff.message_id]);
-  const label='规则策略';
+  const label=handoff.mode==='gain'?'预计完工时间规则':handoff.mode==='rule'?'规则策略':'规则策略';
   milestones.push([handoff.seconds,label+'决定支援，调度器更新双方航线']);
+  if(handoff.estimated_with!=null) milestones.push([handoff.seconds,'预计剩余时间 '+handoff.estimated_without.toFixed(0)+' 秒 → '+handoff.estimated_with.toFixed(0)+' 秒']);
   if(handoff.completed!=null)milestones.push([handoff.completed,'接手机完成所有交接格']);
   by('assist-timeline').replaceChildren(...milestones.map(([time,label])=>{
     const row=document.createElement('li');row.textContent=time.toFixed(1)+' 秒 · '+label;return row;
   }));
+}
+function drawCandidates(s){
+  const e=s.assistance||s.wait_decision;
+  if(!e?.candidates)return;
+  const all=e.candidates.filter(c=>c.helper===e.helper && c.peer===e.peer);
+  const sorted=[...all].sort((a,b)=>Number(b.selected)-Number(a.selected)||Number(b.feasible)-Number(a.feasible)||(a.estimated_with??Infinity)-(b.estimated_with??Infinity)||b.count-a.count);
+  const shown=sorted.slice(0,3);
+  const cards=[];
+  function card(title,text,detail,cls=''){
+    const d=document.createElement('div');d.className='option '+cls;
+    const h=document.createElement('strong');h.textContent=title;
+    const p=document.createElement('div');p.textContent=text;
+    const n=document.createElement('small');n.textContent=detail;d.append(h,p,n);cards.push(d);
+  }
+  card('不支援 · 保留当前分工', '预计剩余 '+e.estimated_without.toFixed(1)+' 秒',e.decision==='wait'?'当前选择：待命':'作为时间对照',e.decision==='wait'?'selected':'');
+  for(const c of shown)card(c.helper+' 接手 '+c.count+' 格',c.feasible?'预计剩余 '+c.estimated_with.toFixed(1)+' 秒':'不可行 · 入口航线冲突',c.feasible?'支援航程 '+c.helper_metres.toFixed(1)+' m · '+(c.selected?'已选择':'未优于最优方案'):'无法避开队友保留航线',c.selected?'selected':c.feasible?'':'rejected');
+  by('candidates').replaceChildren(...cards);
+  by('decision-note').textContent=e.seconds.toFixed(1)+' 秒 · 广播 #'+e.message_id+' · 展示 '+shown.length+'/'+all.length+' 个支援候选；时间采用实测步长校准，非保证值。';
 }
 function drawRadio(s){
   if(!s.radio_counts){by('radio').hidden=true;return;}

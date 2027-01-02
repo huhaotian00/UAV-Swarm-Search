@@ -24,6 +24,8 @@ def run(client, plan, out, control=None):
     grid_paths = {n:list(map(tuple,route["cells"])) for n,route in routes.items()}
     assistance = getattr(control,"assistance",None)
     comparison = assistance is not None or getattr(control,"comparison",False)
+    donor_speed = getattr(control,"donor_speed",SLOW_SPEED)
+    helper_speed = getattr(control,"helper_speed",NORMAL_SPEED)
     traversal = allowed.copy()
     required = allowed.copy()
     handoff = None
@@ -70,7 +72,8 @@ def run(client, plan, out, control=None):
     with (out/"trajectory.csv").open("w",newline="",encoding="utf-8") as f:
         log = csv.writer(f)
         log.writerow(("seconds","vehicle","north","east","down","row","column","covered"))
-        for tick in range(3000 if comparison else 900):
+        tick_limit = 4500 if comparison and plan.get("extension") else (3000 if comparison else 900)
+        for tick in range(tick_limit):
             commands, poses = {}, {}
             cells = {}
             for i,(n,path) in enumerate(paths.items()):
@@ -112,7 +115,7 @@ def run(client, plan, out, control=None):
                     dx,dy = tx-x,ty-y
                     gap = math.hypot(dx,dy)
                     if gap > min(.18,size*.2):
-                        speed = SLOW_SPEED if comparison and n=="Drone2" else NORMAL_SPEED
+                        speed = donor_speed if comparison and n=="Drone2" else helper_speed
                         gain = min(1.2,speed/gap)
                         vx,vy = dx*gain,dy*gain
                         break
@@ -125,7 +128,9 @@ def run(client, plan, out, control=None):
                 raise RuntimeError(f"Minimum spacing crossed: {min_spacing}")
             if assistance:
                 change = assistance.choose(grid_paths,index,cells,seen,allowed,round(time.monotonic()-start,3))
-                if change:
+                if isinstance(change,dict):
+                    control.positions.put(("assist-wait",change))
+                elif change:
                     helper,peer,jobs,helper_route,peer_route,event = change
                     traversal[helper] = allowed[helper]|set(helper_route)
                     traversal[peer] = set(peer_route)
@@ -165,7 +170,8 @@ def run(client, plan, out, control=None):
                   minimum_spacing_m=min_spacing, search_ticks=tick+1,
                   unique_covered=len(set().union(*seen.values())),
                   minimum_horizontal_spacing_m=min_horizontal_spacing,collision_samples=collision_samples,
-                  search_seconds=search_seconds)
+                  search_seconds=search_seconds,
+                  cruise_command_mps={n:donor_speed if comparison and n=="Drone2" else helper_speed for n in paths})
     (out/"measured.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(result)
 

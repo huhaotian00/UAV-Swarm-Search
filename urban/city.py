@@ -8,7 +8,9 @@ from coverage_routes import plan
 from partition import split
 
 
-def city_plan():
+def city_plan(extension=False, close_short=False):
+    if close_short and not extension:
+        raise ValueError("Short entrance belongs to the extension")
     buildings = [
         ((1,3,1,3),(-.10,.13),(1.85,1.10),-23,6),
         ((5,7,1,3),(.15,-.10),(1.40,1.60),17,9),
@@ -22,6 +24,14 @@ def city_plan():
         ((3,4,10,11),(.04,.01),(.71,.64),-19,4),
     ]
     poles = [(4,2,2.9),(0,6,3.5),(6,9,2.7)]
+    if extension:
+        buildings.extend([
+            ((10,11,5,7),(.00,.02),(.72,1.82),4,4.5),
+            ((11,12,5,6),(.02,-.03),(.66,.72),-12,3.5),
+            ((13,14,6,7),(.02,.01),(.74,.68),18,5),
+        ])
+    if close_short:
+        buildings.append(((10,11,7,8),(.00,.00),(1.05,1.05),0,5))
     size = 1.25
     objects = []
     for i,(rect,offset,widths,yaw,height) in enumerate(buildings,1):
@@ -43,10 +53,16 @@ def city_plan():
             raise ValueError(f"Object extends outside its reserved grid: {obj['name']}")
     area = dict(rows=10,columns=12,vehicles=3,cell_m=1.25,north_min=0,east_min=0,
                 excluded_rectangles=[list(obj["footprint"]) for obj in objects])
-    mission = plan(split(area),"balanced")
+    if extension:
+        area["rows"] = 14
+        area["excluded_rectangles"].extend([[10,14,0,4],[10,14,8,12]])
+    mission = plan(split(area),"equal_width" if extension else "balanced")
+    if extension:
+        mission["extension"] = dict(bounds=[10,14,4,8],entrances=[
+            dict(name="绕行入口",cell=[10,4]),dict(name="短入口",cell=[10,7])])
     mission["buildings"] = [obj for obj in objects if obj["kind"]=="building"]
     mission["poles"] = [obj for obj in objects if obj["kind"]=="pole"]
-    mission["cameras"] = {"StreetView":dict(X=-17,Y=4,Z=-24,Pitch=-43,Yaw=9,Roll=0,
+    mission["cameras"] = {"StreetView":dict(X=-19 if extension else -17,Y=4,Z=-29 if extension else -24,Pitch=-43,Yaw=9,Roll=0,
         CaptureSettings=[dict(ImageType=0,Width=960,Height=540,FOV_Degrees=65)])}
     return mission
 

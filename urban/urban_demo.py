@@ -15,8 +15,10 @@ from city import city_plan, place_buildings
 from intent import dump, read
 from retask import Dispatch, remaining_route, resolve
 from peer_radio import PeerRadio
-from assist import Assistance
+from assist import Assistance, NORMAL_SPEED, SLOW_SPEED
 from simulator import launch
+from route_planning import coverage_route
+from model_plan import resolve_plan
 
 HERE = Path(__file__).resolve().parent
 
@@ -28,6 +30,8 @@ def main():
     source = cli.add_mutually_exclusive_group(required=True)
     source.add_argument("--replay",type=Path)
     source.add_argument("--openai-model")
+    source.add_argument("--remote-model",help="Exact model ID of the existing P600 inference server")
+    cli.add_argument("--model-endpoint",default="http://127.0.0.1:18081/v1")
     cli.add_argument("--task",help="Initial search instruction for OpenAI")
     cli.add_argument("--port",type=int,default=8765)
     cli.add_argument("--open",action="store_true")
@@ -36,21 +40,43 @@ def main():
     cli.add_argument("--capture-ready",type=Path,help="Wait for the recorder before takeoff")
     cli.add_argument("--radio-delay",type=float,default=.8,help="Mean simulated delivery time in seconds")
     cli.add_argument("--radio-loss",type=float,default=0,help="Simulated packet loss probability")
-    cli.add_argument("--assist-mode",choices=("none","rule"),default="rule")
+    policy = cli.add_mutually_exclusive_group()
+    policy.add_argument("--assist-mode",choices=("none","rule","gain"))
+    cli.add_argument("--extension",action="store_true",help="Use the extra block and its two entrances")
+    cli.add_argument("--close-short",action="store_true")
+    cli.add_argument("--time-calibration",type=Path)
+    cli.add_argument("--extension-last",action="store_true",help="Complete original blocks before extension coverage and support")
+    cli.add_argument("--donor-speed",type=float,default=SLOW_SPEED,help="Drone2 commanded search speed in m/s")
+    cli.add_argument("--helper-speed",type=float,default=NORMAL_SPEED,help="Drone1 and Drone3 commanded search speed in m/s")
     args = cli.parse_args()
+    if not SLOW_SPEED<=args.donor_speed<=args.helper_speed<=1.5:
+        cli.error("Require 0.25 <= donor speed <= helper speed <= 1.5 m/s")
     if not 0<=args.radio_delay<=10 or not 0<=args.radio_loss<=1:
         cli.error("Radio delay must be between 0 and 10 and loss between 0 and 1")
     if args.openai_model and not os.getenv("OPENAI_API_KEY"):
         cli.error("Set OPENAI_API_KEY before starting online mode")
-    if args.openai_model and not (args.task and args.task.strip()):
-        cli.error("--openai-model requires an initial --task")
-    mission = city_plan()
+    if (args.openai_model or args.remote_model) and not (args.task and args.task.strip()):
+        cli.error("A live model requires an initial --task")
+    mission = city_plan(args.extension,args.close_short)
+    calibration = read(args.time_calibration) if args.time_calibration else None
     args.output.mkdir(parents=True,exist_ok=False)
     dispatch = Dispatch(mission,args.output)
     replay = read(args.replay) if args.replay else None
     task = replay["task"] if replay else args.task
-    zone = (replay["zone"] if replay else resolve(task,"https://api.openai.com/v1/chat/completions",
-                                                args.openai_model,list(dispatch.regions)))
+    model_intent = receipt = None
+    if args.remote_model:
+        model_intent,receipt = resolve_plan(task,args.model_endpoint,args.remote_model,mission,dispatch.regions,args.output)
+        zone = model_intent['priority_zone']
+        if args.extension_last and model_intent['coverage_order']!='core_then_annex':
+            raise ValueError('Model coverage order differs from the requested experimental configuration')
+        args.extension_last = model_intent['coverage_order']=='core_then_annex'
+        if model_intent['constraints']['donor_speed_mps']!=args.donor_speed or model_intent['constraints']['helper_speed_mps']!=args.helper_speed:
+            raise ValueError('Model speed interpretation differs from the requested experimental configuration')
+        args.donor_speed = float(model_intent['constraints']['donor_speed_mps'])
+        args.helper_speed = float(model_intent['constraints']['helper_speed_mps'])
+    else:
+        zone = (replay["zone"] if replay else resolve(task,"https://api.openai.com/v1/chat/completions",
+                                                    args.openai_model,list(dispatch.regions)))
     if zone not in dispatch.regions:
         cli.error("Invalid initial priority region")
     owner,targets = dispatch.regions[zone]
@@ -60,15 +86,33 @@ def main():
     mission["routes"][owner].update(cells=priority_path,axis="priority",
         length_m=len(steps)*mission["area"]["cell_m"],turns=sum(a!=b for a,b in zip(steps,steps[1:])))
     mission["routes"][owner].pop("alternatives",None)
+    if args.extension_last:
+        if not args.extension:
+            cli.error("--extension-last requires --extension")
+        original = list(map(tuple,mission["routes"]["Drone2"]["cells"]))
+        first_phase = {c for c in original if c[0]<10}
+        planned = coverage_route(original,original[0],{original[0]},first_phase,first_phase)
+        mission["routes"]["Drone2"].update(cells=planned,axis="extension-last",
+            length_m=(len(planned)-1)*mission["area"]["cell_m"])
     initial = dict(task=task,zone=zone,vehicle=owner,source="offline-replay" if replay else "openai")
+    if model_intent:
+        initial.update(source='p600-live',model=Path(args.remote_model).name,
+            model_elapsed_ms=receipt['elapsed_ms'],validated_intent=model_intent)
+    if args.extension_last:
+        initial["execution_order"] = "core-then-annex"
     mission["initial_plan"] = initial
     dump(args.output/"initial-plan.json",initial)
     dispatch = Dispatch(mission,args.output)
     dispatch.radio = PeerRadio(dispatch.routes,args.output/"peer-radio.jsonl",
                                args.radio_delay,args.radio_loss,4104)
-    mode = args.assist_mode
+    mode = args.assist_mode or "gain"
     dispatch.comparison = True
-    dispatch.assistance = Assistance(dispatch.radio,args.output) if mode=="rule" else None
+    dispatch.donor_speed = args.donor_speed
+    dispatch.helper_speed = args.helper_speed
+    dispatch.assistance = Assistance(dispatch.radio,args.output,mode,mission["area"]["cell_m"],
+                                     args.donor_speed,args.helper_speed,calibration) if mode in ("rule","gain") else None
+    if args.extension_last and dispatch.assistance:
+        dispatch.assistance.target_scope = {c for c in dispatch.routes["Drone2"] if c[0]>=10}
     routes = args.output/"routes.json"
     dump(routes,mission)
     lock = threading.Lock()
@@ -101,6 +145,8 @@ def main():
                     state["inbox"][event["receiver"]][event["sender"]] = event
             elif kind=="assist":
                 state["assistance"] = values[0]
+            elif kind=="assist-wait":
+                state["wait_decision"] = values[0]
             elif kind=="phase":
                 state["status"] = values[0]
 

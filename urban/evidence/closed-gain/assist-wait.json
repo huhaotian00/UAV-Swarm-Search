@@ -1,0 +1,61 @@
+{
+  "mode": "gain",
+  "decision": "wait",
+  "seconds": 140.172,
+  "helper": "Drone1",
+  "peer": "Drone2",
+  "message_id": 399,
+  "estimated_without": 17.25,
+  "estimated_with": null,
+  "reason": "no_disjoint_access_route",
+  "candidates": [
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 3,
+      "feasible": false,
+      "estimated_with": null,
+      "reason": "no_disjoint_access_route"
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 2,
+      "feasible": false,
+      "estimated_with": null,
+      "reason": "no_disjoint_access_route"
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 1,
+      "feasible": false,
+      "estimated_with": null,
+      "reason": "no_disjoint_access_route"
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 3,
+      "feasible": false,
+      "estimated_with": null,
+      "reason": "no_disjoint_access_route"
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 2,
+      "feasible": false,
+      "estimated_with": null,
+      "reason": "no_disjoint_access_route"
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 1,
+      "feasible": false,
+      "estimated_with": null,
+      "reason": "no_disjoint_access_route"
+    }
+  ]
+}

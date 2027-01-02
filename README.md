@@ -1,16 +1,34 @@
 # 基于LLM的无人机集群协同区域搜索系统
 
-课程进度版本 1。项目在 AirSim Blocks 中模拟三架无人机协同搜索矩形区域，使用大模型将自然语言任务转为结构化规划意图，并由本地规则生成、校验和执行航点。
+SX2616118 胡昊天 · 04-UAV-Swarm · 版本5（最终版）
 
-## 复现入口
+系统采用Qwen2.5-VL-3B-Instruct（Q4_K_M量化）解析任务，结合区域划分、覆盖感知航线规划、固定障碍绕行和协同交接，在AirSim Blocks中执行三机搜索。Web控制台展示模拟器画面、覆盖轨迹、模型信息与候选方案比较。
 
-- [AirSim 安装、规则基线及三机仿真](baseline/README.md)
-- [本机模型接入、意图校验、回退和离线重放](stage3/README.md)
-- [普通搜索样例](stage3/samples/normal.json) · [R3 优先样例](stage3/samples/priority.json)
-- [三机覆盖图](evidence/coverage.svg) · [实验对照表](evidence/comparison.csv) · [覆盖曲线](evidence/coverage-comparison.svg)
+## 最终版入口
 
-## 本版本实测
+- [代码、环境和运行说明](urban/README.md)
+- [最终实验报告](urban/final-report.md)
+- [实验汇总](urban/final-results.json) · [模型调用与飞行记录](urban/evidence)
+- [开放通道完整MP4](https://github.com/huhaotian00/UAV-Swarm-Search/releases/download/v5-final/qwen-open-full.mp4)
+- [受限通道完整MP4](https://github.com/huhaotian00/UAV-Swarm-Search/releases/download/v5-final/qwen-restricted-full.mp4)
 
-在 Windows x64、Python 3.12.16 和 AirSim Blocks 1.8.1 上验证。普通规则和 R3 优先规划各在正常通信与固定种子的延迟丢包条件下运行一次。每组均覆盖 24/24 个网格、发现 3/3 个模拟目标，搜索段没有新增碰撞标志。R3 优先规划令 Drone3 先起飞，随后各机并行搜索。四次运行用于验证功能，暂未进行充足重复以判断效率提升。
+## 实验结果
 
-本机模型为 DeepSeek-R1-Distill-Qwen-1.5B Q8_0。无效输出、超时和端点不可达时回退规则基线。模型有效样例支持离线重放。
+| 场景 | 策略 | 实测覆盖 | 搜索用时（秒） |
+|---|---|---:|---:|
+| 开放通道 | 无支援 | 98/98 | 149.500 |
+| 受限通道 | 无支援 | 97/97 | 154.281 |
+| 开放通道 | 规则协同 | 98/98 | 129.969 |
+| 受限通道 | 规则协同 | 97/97 | 154.484 |
+
+每组一次，搜索用时不包含模型解析、起飞准备及降落。同一通行配置内初始路线与模型意图一致；开放配置单次对照搜索用时减少13.1%。详细设置与局限见报告。
+
+## 系统展示
+
+![开放通道候选方案比较](urban/open-decision.jpg)
+
+![受限通道候选方案比较](urban/closed-decision.jpg)
+
+## 历史版本
+
+版本1至版本4的课程提交链接见[最终报告的版本迭代表](urban/final-report.md#四版本迭代与历史提交)，项目历史提交和版本标签保留对应源码。

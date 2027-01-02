@@ -1,0 +1,23 @@
+{
+  "covered": {
+    "Drone1": 37,
+    "Drone2": 35,
+    "Drone3": 28
+  },
+  "sampled_distance_m": {
+    "Drone1": 56.08563919369558,
+    "Drone2": 53.02656050316938,
+    "Drone3": 46.2949191154279
+  },
+  "minimum_spacing_m": 1.7732816164910465,
+  "search_ticks": 554,
+  "unique_covered": 98,
+  "minimum_horizontal_spacing_m": 1.2552462657819956,
+  "collision_samples": 0,
+  "search_seconds": 129.969,
+  "cruise_command_mps": {
+    "Drone1": 1.35,
+    "Drone2": 1.0,
+    "Drone3": 1.35
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "seconds_per_step": {
+    "1.35": 2.5421521592442646,
+    "1.0": 2.875
+  },
+  "source": "open-none",
+  "source_model": "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+  "source_request_sha256": "a2fbd4f4b2e8a33514878c666a22482805f587b1cfb8b929823cd66d5e88c353",
+  "source_is_live": true
+}

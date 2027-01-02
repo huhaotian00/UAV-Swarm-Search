@@ -1,0 +1,254 @@
+{
+  "seconds": 109.016,
+  "helper": "Drone1",
+  "peer": "Drone2",
+  "cells": [
+    [
+      12,
+      5
+    ],
+    [
+      13,
+      5
+    ],
+    [
+      13,
+      4
+    ],
+    [
+      12,
+      4
+    ],
+    [
+      11,
+      4
+    ],
+    [
+      10,
+      4
+    ]
+  ],
+  "route": [
+    [
+      8,
+      3
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      9,
+      4
+    ],
+    [
+      10,
+      4
+    ],
+    [
+      11,
+      4
+    ],
+    [
+      12,
+      4
+    ],
+    [
+      12,
+      5
+    ],
+    [
+      13,
+      5
+    ],
+    [
+      13,
+      4
+    ]
+  ],
+  "peer_route": [
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      11,
+      7
+    ],
+    [
+      11,
+      6
+    ],
+    [
+      12,
+      6
+    ],
+    [
+      12,
+      7
+    ],
+    [
+      13,
+      7
+    ]
+  ],
+  "message_id": 309,
+  "message_received": 108.781,
+  "estimated_gain": 22.787782726045883,
+  "q": null,
+  "mode": "gain",
+  "decision": "assist",
+  "estimated_without": 43.125,
+  "estimated_with": 20.337217273954117,
+  "candidates": [
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 6,
+      "feasible": true,
+      "helper_metres": 10.0,
+      "donor_metres": 7.5,
+      "estimated_without": 43.125,
+      "estimated_with": 20.337217273954117,
+      "gain": 22.787782726045883,
+      "selected": true
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 5,
+      "feasible": true,
+      "helper_metres": 8.75,
+      "donor_metres": 10.0,
+      "estimated_without": 43.125,
+      "estimated_with": 23.0,
+      "gain": 20.125,
+      "selected": false
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 4,
+      "feasible": true,
+      "helper_metres": 7.5,
+      "donor_metres": 12.5,
+      "estimated_without": 43.125,
+      "estimated_with": 28.75,
+      "gain": 14.375,
+      "selected": false
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 3,
+      "feasible": true,
+      "helper_metres": 6.25,
+      "donor_metres": 13.75,
+      "estimated_without": 43.125,
+      "estimated_with": 31.625,
+      "gain": 11.5,
+      "selected": false
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 2,
+      "feasible": true,
+      "helper_metres": 5.0,
+      "donor_metres": 15.0,
+      "estimated_without": 43.125,
+      "estimated_with": 34.5,
+      "gain": 8.625,
+      "selected": false
+    },
+    {
+      "helper": "Drone1",
+      "peer": "Drone2",
+      "count": 1,
+      "feasible": true,
+      "helper_metres": 3.75,
+      "donor_metres": 16.25,
+      "estimated_without": 43.125,
+      "estimated_with": 37.375,
+      "gain": 5.75,
+      "selected": false
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 6,
+      "feasible": true,
+      "helper_metres": 23.75,
+      "donor_metres": 7.5,
+      "estimated_without": 43.125,
+      "estimated_with": 48.30089102564103,
+      "gain": -5.175891025641029,
+      "selected": false
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 5,
+      "feasible": true,
+      "helper_metres": 22.5,
+      "donor_metres": 10.0,
+      "estimated_without": 43.125,
+      "estimated_with": 45.75873886639676,
+      "gain": -2.6337388663967616,
+      "selected": false
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 4,
+      "feasible": true,
+      "helper_metres": 21.25,
+      "donor_metres": 12.5,
+      "estimated_without": 43.125,
+      "estimated_with": 43.2165867071525,
+      "gain": -0.09158670715250139,
+      "selected": false
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 3,
+      "feasible": true,
+      "helper_metres": 20.0,
+      "donor_metres": 13.75,
+      "estimated_without": 43.125,
+      "estimated_with": 40.674434547908234,
+      "gain": 2.450565452091766,
+      "selected": false
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 2,
+      "feasible": true,
+      "helper_metres": 18.75,
+      "donor_metres": 15.0,
+      "estimated_without": 43.125,
+      "estimated_with": 38.13228238866397,
+      "gain": 4.992717611336033,
+      "selected": false
+    },
+    {
+      "helper": "Drone3",
+      "peer": "Drone2",
+      "count": 1,
+      "feasible": true,
+      "helper_metres": 17.5,
+      "donor_metres": 16.25,
+      "estimated_without": 43.125,
+      "estimated_with": 37.375,
+      "gain": 5.75,
+      "selected": false
+    }
+  ],
+  "completed": 129.969
+}
